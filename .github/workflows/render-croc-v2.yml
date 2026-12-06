@@ -1,0 +1,118 @@
+name: Render Croc Test V2
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "projects/croc-test-v2/trigger.txt"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Blender 5.3
+        run: |
+          wget -q https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz || wget -q https://mirrors.dotsrc.org/blender/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz
+          tar -xf blender-5.3.0-linux-x64.tar.xz
+          echo "$PWD/blender-5.3.0-linux-x64" >> "$GITHUB_PATH"
+      - name: Build scene (build once, save .blend)
+        run: blender -b -noaudio --python projects/croc-test-v2/build_croc.py -- --mode build --resx 720 --resy 1280 --samples 16 --out projects/croc-test-v2/croc-test.blend
+      - name: Upload blend
+        uses: actions/upload-artifact@v4
+        with:
+          name: blend
+          path: projects/croc-test-v2/croc-test.blend
+
+  render:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk:
+          - { s: 1, e: 142 }
+          - { s: 143, e: 284 }
+          - { s: 285, e: 426 }
+          - { s: 427, e: 568 }
+          - { s: 569, e: 710 }
+          - { s: 711, e: 852 }
+          - { s: 853, e: 994 }
+          - { s: 995, e: 1136 }
+          - { s: 1137, e: 1278 }
+          - { s: 1279, e: 1420 }
+          - { s: 1421, e: 1562 }
+          - { s: 1563, e: 1704 }
+          - { s: 1705, e: 1846 }
+          - { s: 1847, e: 1988 }
+          - { s: 1989, e: 2130 }
+          - { s: 2131, e: 2272 }
+          - { s: 2273, e: 2414 }
+          - { s: 2415, e: 2556 }
+          - { s: 2557, e: 2698 }
+          - { s: 2699, e: 2835 }
+    steps:
+      - name: Get Blender 5.3
+        run: |
+          wget -q https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz || wget -q https://mirrors.dotsrc.org/blender/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz
+          tar -xf blender-5.3.0-linux-x64.tar.xz
+          echo "$PWD/blender-5.3.0-linux-x64" >> "$GITHUB_PATH"
+      - name: Download blend
+        uses: actions/download-artifact@v4
+        with:
+          name: blend
+          path: scene
+      - name: Render chunk ${{ matrix.chunk.s }}-${{ matrix.chunk.e }}
+        run: |
+          mkdir -p frames
+          blender -b scene/croc-test.blend -noaudio --python-expr "import bpy; s=bpy.context.scene; s.render.resolution_x=720; s.render.resolution_y=1280; s.cycles.samples=16; s.cycles.use_denoising=True; s.render.compositor_device='CPU'" -o frames/frame_#### -s ${{ matrix.chunk.s }} -e ${{ matrix.chunk.e }} -a
+          test -f frames/frame_$(printf %04d ${{ matrix.chunk.e }}).png
+      - name: Upload frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk.s }}
+          path: frames
+
+  finalize:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download all frames
+        uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          merge-multiple: true
+          path: frames
+      - name: Encode silent master + manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg gh
+          COUNT=$(ls frames/frame_*.png | wc -l)
+          echo "frames: $COUNT"
+          test "$COUNT" -eq 2835
+          ffmpeg -y -framerate 30 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 12 frames.mp4
+          SHA=$(sha256sum frames.mp4 | cut -d' ' -f1)
+          mkdir -p renders/croc-test
+          {
+            echo "# croc-test cloud render (v2 build)"
+            echo ""
+            echo "- frames: $COUNT (1-2835, 720x1280, 30 fps, Cycles final16: 16 spp, adaptive 0.01, denoise, motion blur 0.5, compositor CPU + bloom)"
+            echo "- chunks: 20 (142 frames each; last chunk 137)"
+            echo "- frames.mp4 sha256: $SHA"
+            echo "- release: croc-test-render (asset frames.mp4, silent master; narration muxed in assembly)"
+          } > renders/croc-test/render-manifest.md
+          gh release view croc-test-render >/dev/null 2>&1 || gh release create croc-test-render --title "croc-test render" --notes "Silent master frames.mp4 for croc-test (2835 frames)"
+          gh release upload croc-test-render frames.mp4 --clobber
+      - name: Commit manifest back to repo
+        run: |
+          git config user.name "muse-render"
+          git config user.email "actions@github.com"
+          git add renders/croc-test/render-manifest.md
+          git commit -m "croc-test: cloud render manifest (2835 frames, release croc-test-render)"
+          git push
