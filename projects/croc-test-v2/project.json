@@ -1,0 +1,143 @@
+{
+  "id": "CROC-TEST-20261205-001",
+  "title": "Radioactive Crocodiles (Hindi rebuild, capability test)",
+  "duration_s": 94.51,
+  "voice": "source-narration (hin, provided)",
+  "speed": 1.0,
+  "trim_silence": false,
+  "whisper_model": "small (verification only)",
+  "lufs": -16,
+  "profile": "final16",
+  "chunks": 20,
+  "shots": [
+    [
+      0.0,
+      "SH01_hook"
+    ],
+    [
+      2.37,
+      "SH02_500plus"
+    ],
+    [
+      5.37,
+      "SH03_aerial"
+    ],
+    [
+      8.37,
+      "SH04_radiation"
+    ],
+    [
+      10.9,
+      "SH05_3x"
+    ],
+    [
+      13.33,
+      "SH06_canal"
+    ],
+    [
+      15.9,
+      "SH07_160km"
+    ],
+    [
+      18.4,
+      "SH08_discharge"
+    ],
+    [
+      21.6,
+      "SH09_crowd"
+    ],
+    [
+      24.97,
+      "SH10_25pct"
+    ],
+    [
+      27.1,
+      "SH11_question"
+    ],
+    [
+      28.93,
+      "SH12_streams"
+    ],
+    [
+      31.97,
+      "SH13_merge"
+    ],
+    [
+      34.57,
+      "SH14_thermo"
+    ],
+    [
+      37.7,
+      "SH15_winter"
+    ],
+    [
+      41.17,
+      "SH16_pivot"
+    ],
+    [
+      44.27,
+      "SH17_tritium"
+    ],
+    [
+      48.6,
+      "SH18_300x"
+    ],
+    [
+      53.03,
+      "SH19_immune"
+    ],
+    [
+      56.73,
+      "SH20_dive"
+    ],
+    [
+      60.7,
+      "SH21_celldiv"
+    ],
+    [
+      63.1,
+      "SH22_ghostcells"
+    ],
+    [
+      66.67,
+      "SH23_check"
+    ],
+    [
+      67.7,
+      "SH24_skin"
+    ],
+    [
+      70.47,
+      "SH25_melanin"
+    ],
+    [
+      72.43,
+      "SH26_safe"
+    ],
+    [
+      74.07,
+      "SH27_condenser"
+    ],
+    [
+      77.87,
+      "SH28_flow"
+    ],
+    [
+      80.3,
+      "SH29_corebypass"
+    ],
+    [
+      82.6,
+      "SH30_underwater"
+    ],
+    [
+      86.37,
+      "SH31_payoff"
+    ],
+    [
+      89.63,
+      "SH32_final"
+    ]
+  ],
+  "sfx": []
+}
